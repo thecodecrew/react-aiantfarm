@@ -2,7 +2,7 @@ const FOOD_RADIUS = 6;
 const FOOD_PICKUP_RADIUS = 2;
 const FOOD_SCENT_RADIUS = 60;
 
-export const createFoodSource = (width, height, nest, maxAmount = 80, nearby) => {
+export const createFoodSource = (width, height, nest, maxAmount = 15, nearby) => {
     const minDistanceFromNest = nest.radius + 100;
     let x = 0;
     let y = 0;

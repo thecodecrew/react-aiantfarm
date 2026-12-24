@@ -113,7 +113,7 @@ export const AntFarmSettingsPanel: React.FC<AntFarmSettingsPanelProps> = ({
                     <input
                         id="food-amount-slider"
                         type="range"
-                        min={20}
+                        min={15}
                         max={300}
                         step={10}
                         value={foodAmount}

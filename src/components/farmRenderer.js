@@ -3,8 +3,6 @@ import { ANT_TYPES } from './ant.js';
 const ANT_VISUALS = {
     [ANT_TYPES.FORAGER]: { color: '#d6a15e', label: 'Forager' },
     [ANT_TYPES.SCOUT]: { color: '#b85c38', label: 'Scout' },
-    [ANT_TYPES.DEFENDER]: { color: '#6b2f22', label: 'Defender' },
-    [ANT_TYPES.ENEMY]: { color: '#8f3a2a', label: 'Raider' },
 };
 
 const drawSoilBed = (ctx, width, height, soilGrains) => {
@@ -81,14 +79,14 @@ const drawTunnel = (ctx, tunnelSegments, scoutPath, established) => {
     ctx.restore();
 };
 
-const drawNest = (ctx, nest, isEnemy = false) => {
+const drawNest = (ctx, nest) => {
     const entranceRadius = 16;
-    ctx.fillStyle = isEnemy ? '#8f3a2a' : '#3b82f6';
+    ctx.fillStyle = '#3b82f6';
     ctx.beginPath();
     ctx.arc(nest.x, nest.y, entranceRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = isEnemy ? 'rgba(30, 10, 8, 0.98)' : 'rgba(21, 14, 10, 0.96)';
+    ctx.fillStyle = 'rgba(21, 14, 10, 0.96)';
     ctx.beginPath();
     ctx.arc(nest.x, nest.y, entranceRadius * 0.72, 0, Math.PI * 2);
     ctx.fill();
@@ -117,39 +115,19 @@ const drawFood = (ctx, food) => {
 
 const drawAntGlyph = (ctx, x, y, type, radius = 3.5) => {
     ctx.beginPath();
-    if (type === ANT_TYPES.ENEMY) {
-        ctx.moveTo(x - radius, y - radius);
-        ctx.lineTo(x + radius, y + radius);
-        ctx.moveTo(x + radius, y - radius);
-        ctx.lineTo(x - radius, y + radius);
-        ctx.strokeStyle = '#e3b18d';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        return;
-    }
     if (type === ANT_TYPES.SCOUT) {
         ctx.moveTo(x, y - radius);
         ctx.lineTo(x + radius, y);
         ctx.lineTo(x, y + radius);
         ctx.lineTo(x - radius, y);
         ctx.closePath();
-    } else if (type === ANT_TYPES.DEFENDER) {
-        ctx.moveTo(x, y - radius);
-        ctx.lineTo(x + radius, y + radius);
-        ctx.lineTo(x - radius, y + radius);
-        ctx.closePath();
     } else {
         ctx.arc(x, y, radius, 0, Math.PI * 2);
     }
     ctx.fill();
-    if (type === ANT_TYPES.DEFENDER) {
-        ctx.strokeStyle = '#d8b27a';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-    }
 };
 
-const drawAnts = (ctx, ants, enemyAnts) => {
+const drawAnts = (ctx, ants) => {
     const drawAnt = (ant) => {
         const visual = ANT_VISUALS[ant.type] ?? ANT_VISUALS[ANT_TYPES.FORAGER];
         ctx.fillStyle = visual.color;
@@ -164,7 +142,6 @@ const drawAnts = (ctx, ants, enemyAnts) => {
     };
 
     ants.forEach(drawAnt);
-    enemyAnts.forEach(drawAnt);
 };
 
 const drawAntLegend = (ctx, width) => {
@@ -177,8 +154,6 @@ const drawAntLegend = (ctx, width) => {
     [
         { type: ANT_TYPES.FORAGER, x: x + 12 },
         { type: ANT_TYPES.SCOUT, x: x + 76 },
-        { type: ANT_TYPES.DEFENDER, x: x + 132 },
-        { type: ANT_TYPES.ENEMY, x: x + 216 },
     ].forEach(({ type, x: markerX }) => {
         const visual = ANT_VISUALS[type];
         ctx.fillStyle = visual.color;
@@ -202,8 +177,6 @@ export const renderFarm = (ctx, {
     nest,
     food,
     ants,
-    enemyAnts = [],
-    enemyNest = null,
     tunnelSegments,
     scoutPath,
     tunnelEstablished,
@@ -212,8 +185,7 @@ export const renderFarm = (ctx, {
     drawSoilBed(ctx, width, height, soilGrains);
     drawTunnel(ctx, tunnelSegments, scoutPath, tunnelEstablished);
     drawNest(ctx, nest);
-    if (enemyNest) drawNest(ctx, enemyNest, true);
     drawFood(ctx, food);
-    drawAnts(ctx, ants, enemyAnts);
+    drawAnts(ctx, ants);
     drawAntLegend(ctx, width);
 };
