@@ -17,14 +17,14 @@ const getCanvasDisplaySize = (settingsOpen: boolean) => {
 export const Ants: React.FC = () => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const simulationRef = useRef<AntFarmSimulation | null>(null);
-    const [speedMultiplier, setSpeedMultiplier] = useState(3);
+    const [speedMultiplier, setSpeedMultiplier] = useState(10);
     const [maxAnts, setMaxAnts] = useState(5);
-    const [foodAmount, setFoodAmount] = useState(80);
+    const [foodAmount, setFoodAmount] = useState(15);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [canvasDisplaySize, setCanvasDisplaySize] = useState(() => getCanvasDisplaySize(false));
-    const speedMultiplierRef = useRef(1);
+    const speedMultiplierRef = useRef(10);
     const maxAntsRef = useRef(5);
-    const foodAmountRef = useRef(80);
+    const foodAmountRef = useRef(15);
 
     useEffect(() => {
         speedMultiplierRef.current = speedMultiplier;
