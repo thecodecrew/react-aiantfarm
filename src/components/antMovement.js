@@ -2,6 +2,10 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 const normalizeAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+const advanceGait = (ant, distance) => {
+    ant.gaitPhase = (ant.gaitPhase ?? 0) + distance * 0.18;
+};
+
 export const moveAntToward = (ant, target, distance) => {
     const deltaX = target.x - ant.x;
     const deltaY = target.y - ant.y;
@@ -30,6 +34,7 @@ export const moveAntTowardWithWander = (
     const distanceToTarget = Math.hypot(deltaX, deltaY);
 
     if (distanceToTarget === 0 || distance <= 0) return;
+    advanceGait(ant, distance);
 
     if (distanceToTarget <= distance) {
         ant.x = target.x;
@@ -119,6 +124,7 @@ export const moveAntAlongTunnel = (ant, tunnel, distance, direction) => {
 };
 
 export const moveAntSearching = (ant, width, height, distance) => {
+    advanceGait(ant, distance);
     ant.heading ??= Math.random() * Math.PI * 2;
     ant.heading += (Math.random() - 0.5) * 0.12;
 

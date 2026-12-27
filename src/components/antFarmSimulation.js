@@ -30,6 +30,7 @@ export class AntFarmSimulation {
     scoutAntId = null;
     nextTunnelCleanupTime = 0;
     hasSpawnedFriendlyAnt = false;
+    scoutStraightToFood = false;
 
     constructor(width, height, maxAnts = 5, foodAmount = 15) {
         this.width = width;
@@ -70,6 +71,10 @@ export class AntFarmSimulation {
         }
     }
 
+    setScoutStraightToFood(value) {
+        this.scoutStraightToFood = Boolean(value);
+    }
+
     getAntCount() {
         return this.ants.length;
     }
@@ -99,8 +104,27 @@ export class AntFarmSimulation {
         this.ants.forEach((ant) => {
             const stepDistance = ant.speed * speedMultiplier;
 
+            if (ant.nestDelay > 0) {
+                ant.nestDelay -= 1000 / 60;
+                ant.nestOpacity = 0;
+                return;
+            }
+
+            if (ant.nestReemergeDelay > 0) {
+                ant.nestReemergeDelay -= 1000 / 60;
+                ant.nestOpacity = Math.min(1, 1 - ant.nestReemergeDelay / 350);
+                return;
+            }
+
+            if (ant.isNestHidden) {
+                ant.nestOpacity = 0;
+                return;
+            }
+
             if (ant.state === SEARCHING) {
-                if (hasDetectedFood(ant, this.food)) {
+                if (this.scoutStraightToFood) {
+                    moveAntTowardWithWander(ant, this.food, stepDistance);
+                } else if (hasDetectedFood(ant, this.food)) {
                     moveAntTowardWithWander(ant, this.food, stepDistance);
                 } else {
                     moveAntSearching(ant, this.width, this.height, stepDistance);
@@ -166,7 +190,7 @@ export class AntFarmSimulation {
         const antType = type ?? (isScout ? ANT_TYPES.SCOUT : ANT_TYPES.FORAGER);
         if (isScout) this.scoutAntId = id;
 
-        return new Ant({
+        const ant = new Ant({
             id,
             x: this.nest.x,
             y: this.nest.y,
@@ -176,6 +200,11 @@ export class AntFarmSimulation {
             heading: Math.random() * Math.PI * 2,
             isScout,
         });
+        if (!isScout) {
+            ant.isNestHidden = true;
+            ant.nestOpacity = 0;
+        }
+        return ant;
     }
 
     updateReturningAnt(ant, stepDistance) {
@@ -254,11 +283,17 @@ export class AntFarmSimulation {
     antReturned(ant) {
         const returnedWithFood = ant.hasFood;
         ant.hasFood = false;
+        ant.nestOpacity = 0;
+        ant.nestDelay = 350;
+        ant.nestReemergeDelay = 350;
 
         if (ant.isScout && returnedWithFood && !this.foodRouteEstablished) {
             this.foodRouteEstablished = true;
             this.ants.forEach((waitingAnt) => {
                 if (waitingAnt.state === WAITING) {
+                    waitingAnt.isNestHidden = false;
+                    waitingAnt.nestOpacity = 0;
+                    waitingAnt.nestReemergeDelay = 350;
                     waitingAnt.state = FORAGING;
                     waitingAnt.route = null;
                     waitingAnt.routeIndex = undefined;
@@ -267,6 +302,10 @@ export class AntFarmSimulation {
         }
 
         ant.state = ant.isScout || this.foodRouteEstablished ? FORAGING : WAITING;
+        if (!ant.isScout && !this.foodRouteEstablished) {
+            ant.isNestHidden = true;
+            ant.nestOpacity = 0;
+        }
         ant.route = null;
         ant.routeIndex = undefined;
         ant.routeDirection = 1;

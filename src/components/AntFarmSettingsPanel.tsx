@@ -4,9 +4,11 @@ interface AntFarmSettingsPanelProps {
     speedMultiplier: number;
     maxAnts: number;
     foodAmount: number;
+    scoutStraightToFood: boolean;
     onSpeedChange: (value: number) => void;
     onMaxAntsChange: (value: number) => void;
     onFoodAmountChange: (value: number) => void;
+    onScoutStraightToFoodChange: (value: boolean) => void;
     isOpen: boolean;
     onToggle: () => void;
 }
@@ -15,9 +17,11 @@ export const AntFarmSettingsPanel: React.FC<AntFarmSettingsPanelProps> = ({
     speedMultiplier,
     maxAnts,
     foodAmount,
+    scoutStraightToFood,
     onSpeedChange,
     onMaxAntsChange,
     onFoodAmountChange,
+    onScoutStraightToFoodChange,
     isOpen,
     onToggle,
 }) => {
@@ -121,6 +125,28 @@ export const AntFarmSettingsPanel: React.FC<AntFarmSettingsPanelProps> = ({
                         style={{ accentColor: '#f59e0b', width: '100%' }}
                     />
                 </div>
+
+                <label
+                    htmlFor="scout-straight-to-food"
+                    style={{
+                        color: '#fff',
+                        fontFamily: 'sans-serif',
+                        fontSize: '0.8rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.55rem',
+                        cursor: 'pointer',
+                    }}
+                >
+                    <input
+                        id="scout-straight-to-food"
+                        type="checkbox"
+                        checked={scoutStraightToFood}
+                        onChange={(event) => onScoutStraightToFoodChange(event.target.checked)}
+                        style={{ accentColor: '#3b82f6', margin: 0 }}
+                    />
+                    Scout straight to food
+                </label>
 
             </div>
         </div>

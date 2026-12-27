@@ -37,6 +37,19 @@ test('waiting foragers start only when the scout returns with food', () => {
     assert.equal(forager.state, 'foraging');
 });
 
+test('straight-to-food mode overrides only scout searching', () => {
+    const simulation = new AntFarmSimulation(800, 500, 5, 15);
+    simulation.setScoutStraightToFood(true);
+    const scout = simulation.createAnt(ANT_TYPES.SCOUT);
+    const forager = simulation.createAnt(ANT_TYPES.FORAGER);
+    simulation.ants = [scout, forager];
+
+    simulation.update(10);
+
+    assert.ok(scout.x !== simulation.nest.x || scout.y !== simulation.nest.y);
+    assert.equal(forager.state, 'waiting');
+});
+
 test('a new scout waits until foragers have returned to the nest', () => {
     const simulation = new AntFarmSimulation(800, 500, 5, 15);
     const scout = simulation.createAnt(ANT_TYPES.SCOUT);
