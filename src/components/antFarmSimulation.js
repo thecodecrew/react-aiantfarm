@@ -4,17 +4,12 @@ import {
 } from './antMovement.js';
 import { createFoodSource, hasReachedFood, hasDetectedFood } from './foodMechanics.js';
 import { createSoilGrains, renderFarm } from './farmRenderer.js';
-import { TunnelNetwork } from './tunneling.js';
 import { Ant, ANT_TYPES } from './ant.js';
 
 const FORAGING = 'foraging';
 const RETURNING = 'returning';
 const SEARCHING = 'searching';
 const WAITING = 'waiting';
-const TUNNEL_POINT_SPACING = 4;
-const TUNNELING_ENABLED = false;
-const TUNNEL_LIFETIME_MS = 60_000;
-const TUNNEL_CLEANUP_INTERVAL_MS = 5_000;
 
 export class AntFarmSimulation {
     ants = [];
@@ -22,13 +17,9 @@ export class AntFarmSimulation {
     lastSpawnTime = 0;
     simulationTime = 0;
     maxAnts = 5;
-    tunnelNetwork = null;
-    scoutPath = [];
-    tunnelEstablished = false;
     foodRouteEstablished = false;
-    needsNewTunnel = false;
+    needsNewFood = false;
     scoutAntId = null;
-    nextTunnelCleanupTime = 0;
     hasSpawnedFriendlyAnt = false;
     scoutStraightToFood = false;
 
@@ -47,14 +38,9 @@ export class AntFarmSimulation {
         this.nest = { x: this.width * 0.2, y: this.height * 0.72, radius: 20 };
         this.food = createFoodSource(this.width, this.height, this.nest, foodAmount);
         this.soilGrains = createSoilGrains(this.width, this.height);
-        this.scoutPath = [{ x: this.nest.x, y: this.nest.y }];
-        this.tunnelNetwork = TUNNELING_ENABLED ? new TunnelNetwork() : null;
-        if (this.tunnelNetwork) this.tunnelNetwork.getOrCreateNode(this.nest);
-        this.tunnelEstablished = false;
         this.foodRouteEstablished = false;
-        this.needsNewTunnel = false;
+        this.needsNewFood = false;
         this.scoutAntId = null;
-        this.nextTunnelCleanupTime = 0;
         this.hasSpawnedFriendlyAnt = false;
     }
 
@@ -66,7 +52,7 @@ export class AntFarmSimulation {
         this.food.maxAmount = value;
         this.food.amount = Math.min(this.food.amount, value);
         if (this.food.amount <= 0) {
-            this.needsNewTunnel = true;
+            this.needsNewFood = true;
             this.sendForagersHome();
         }
     }
@@ -130,16 +116,9 @@ export class AntFarmSimulation {
                     moveAntSearching(ant, this.width, this.height, stepDistance);
                 }
 
-                this.recordTunnelPoint(ant);
-
                 if (hasReachedFood(ant, this.food)) {
-                    this.recordTunnelPoint(ant, true);
                     ant.state = RETURNING;
                     ant.hasFood = true;
-                    if (TUNNELING_ENABLED) {
-                        const path = this.tunnelNetwork.addPath(this.scoutPath, this.simulationTime);
-                        this.planTunnelRoute(ant, this.nest, path.endId);
-                    }
                     this.collectFood();
                 }
             } else if (ant.state === FORAGING) {
@@ -162,12 +141,6 @@ export class AntFarmSimulation {
 
         if (this.resetIfNoWorkers()) return;
 
-        if (this.simulationTime >= this.nextTunnelCleanupTime) {
-            if (TUNNELING_ENABLED) {
-                this.tunnelNetwork.pruneExpired(this.simulationTime, TUNNEL_LIFETIME_MS, this.ants);
-            }
-            this.nextTunnelCleanupTime = this.simulationTime + TUNNEL_CLEANUP_INTERVAL_MS;
-        }
     }
 
     render(ctx) {
@@ -177,9 +150,6 @@ export class AntFarmSimulation {
             nest: this.nest,
             food: this.food,
             ants: this.ants,
-            tunnelSegments: TUNNELING_ENABLED ? this.tunnelNetwork.getSegments() : [],
-            scoutPath: TUNNELING_ENABLED && (this.tunnelEstablished || this.needsNewTunnel) ? [] : [],
-            tunnelEstablished: TUNNELING_ENABLED && this.tunnelEstablished,
             soilGrains: this.soilGrains,
         });
     }
@@ -214,52 +184,10 @@ export class AntFarmSimulation {
         if (reachedNest) this.antReturned(ant);
     }
 
-    recordTunnelPoint(ant, force = false) {
-        if (!TUNNELING_ENABLED) return;
-
-        const lastPoint = this.scoutPath[this.scoutPath.length - 1];
-        if (Math.hypot(ant.x - lastPoint.x, ant.y - lastPoint.y) >= TUNNEL_POINT_SPACING || force) {
-            if (Math.hypot(ant.x - lastPoint.x, ant.y - lastPoint.y) > 0.5) {
-                this.scoutPath.push({ x: ant.x, y: ant.y });
-            }
-        }
-    }
-
-    planTunnelRoute(ant, destination, startNodeId = null) {
-        if (!TUNNELING_ENABLED) return;
-
-        const startId = startNodeId ?? this.tunnelNetwork.connectNearest({ x: ant.x, y: ant.y });
-        const destinationId = this.tunnelNetwork.connectNearest(destination);
-        const route = this.tunnelNetwork.findRoute(startId, destinationId);
-
-        if (!route) {
-            this.tunnelNetwork.addPath([{ x: ant.x, y: ant.y }, destination], this.simulationTime);
-            ant.route = [{ x: ant.x, y: ant.y }, { x: destination.x, y: destination.y }];
-            ant.routeIndex = 1;
-            ant.routeDirection = 1;
-            return;
-        }
-
-        if (Math.hypot(route[0].x - ant.x, route[0].y - ant.y) > 0.5) {
-            route.unshift({ x: ant.x, y: ant.y });
-        }
-
-        const lastWaypoint = route[route.length - 1];
-        if (Math.hypot(lastWaypoint.x - destination.x, lastWaypoint.y - destination.y) > 0.5) {
-            this.tunnelNetwork.addPath([lastWaypoint, destination], this.simulationTime);
-            route.push({ x: destination.x, y: destination.y });
-        }
-
-        ant.route = route;
-        ant.routeIndex = route.length > 1 ? 1 : 0;
-        ant.routeDirection = 1;
-    }
-
     collectFood() {
         this.food.amount = Math.max(0, this.food.amount - 1);
         if (this.food.amount <= 0) {
-            this.needsNewTunnel = true;
-            this.tunnelEstablished = false;
+            this.needsNewFood = true;
             this.sendForagersHome();
         }
     }
@@ -312,17 +240,15 @@ export class AntFarmSimulation {
     }
 
     finishNewSearchIfReady() {
-        if (!this.needsNewTunnel) return;
+        if (!this.needsNewFood) return;
 
         const hasReturningForager = this.ants.some((ant) =>
             ant.state === RETURNING && ant.type === ANT_TYPES.FORAGER);
         if (hasReturningForager) return;
 
         this.food = createFoodSource(this.width, this.height, this.nest, this.food.maxAmount, this.food);
-        this.scoutPath = [{ x: this.nest.x, y: this.nest.y }];
-        this.tunnelEstablished = false;
         this.foodRouteEstablished = false;
-        this.needsNewTunnel = false;
+        this.needsNewFood = false;
 
         this.ants.forEach((ant) => {
             ant.state = ant.isScout ? WAITING : RETURNING;

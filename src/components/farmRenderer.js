@@ -105,41 +105,6 @@ const drawSoilBed = (ctx, width, height, soilGrains, nest) => {
     });
 };
 
-const drawTunnel = (ctx, tunnelSegments, scoutPath, established) => {
-    if (tunnelSegments.length === 0 && scoutPath.length < 2) return;
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = established ? 'rgba(43, 29, 18, 0.82)' : 'rgba(43, 29, 18, 0.58)';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    tunnelSegments.forEach(({ start, end }) => {
-        ctx.moveTo(start.x, start.y);
-        ctx.lineTo(end.x, end.y);
-    });
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(35, 24, 16, 0.82)';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-
-    if (scoutPath.length > 1) {
-        ctx.beginPath();
-        ctx.moveTo(scoutPath[0].x, scoutPath[0].y);
-        for (let index = 1; index < scoutPath.length; index += 1) {
-            ctx.lineTo(scoutPath[index].x, scoutPath[index].y);
-        }
-        ctx.strokeStyle = 'rgba(43, 29, 18, 0.58)';
-        ctx.lineWidth = 8;
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(35, 24, 16, 0.82)';
-        ctx.lineWidth = 5;
-        ctx.stroke();
-    }
-
-    ctx.restore();
-};
-
 const drawNest = (ctx, nest) => {
     const entranceRadius = 19;
     ctx.save();
@@ -357,13 +322,9 @@ export const renderFarm = (ctx, {
     nest,
     food,
     ants,
-    tunnelSegments,
-    scoutPath,
-    tunnelEstablished,
     soilGrains,
 }) => {
     drawSoilBed(ctx, width, height, soilGrains, nest);
-    drawTunnel(ctx, tunnelSegments, scoutPath, tunnelEstablished);
     drawNest(ctx, nest);
     drawFood(ctx, food);
     drawAnts(ctx, ants);

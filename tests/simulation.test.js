@@ -4,20 +4,6 @@ import assert from 'node:assert/strict';
 import { ANT_TYPES } from '../src/components/ant.js';
 import { AntFarmSimulation } from '../src/components/antFarmSimulation.js';
 
-test('tunneling is disabled while direct foraging remains active', () => {
-    const simulation = new AntFarmSimulation(800, 500, 5, 15);
-    const forager = simulation.createAnt(ANT_TYPES.FORAGER);
-
-    assert.equal(simulation.tunnelNetwork, null);
-    assert.equal(forager.state, 'waiting');
-
-    simulation.recordTunnelPoint(forager, true);
-    simulation.planTunnelRoute(forager, simulation.food);
-
-    assert.equal(simulation.tunnelNetwork, null);
-    assert.equal(forager.route, null);
-});
-
 test('waiting foragers start only when the scout returns with food', () => {
     const simulation = new AntFarmSimulation(800, 500, 5, 15);
     const scout = simulation.createAnt(ANT_TYPES.SCOUT);
@@ -56,7 +42,7 @@ test('a new scout waits until foragers have returned to the nest', () => {
     const forager = simulation.createAnt(ANT_TYPES.FORAGER);
     simulation.ants = [scout, forager];
     simulation.scoutAntId = scout.id;
-    simulation.needsNewTunnel = true;
+    simulation.needsNewFood = true;
     scout.state = 'waiting';
     forager.state = 'returning';
 
