@@ -19,6 +19,7 @@ test('direct target movement keeps a subtle lateral character', () => {
     assert.ok(ant.x > 0);
     assert.ok(ant.y > 0);
     assert.ok(ant.x < 5);
+    assert.ok(ant.gaitPhase > 0);
 });
 
 test('direct target movement snaps when it reaches the target', () => {

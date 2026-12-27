@@ -20,11 +20,13 @@ export const Ants: React.FC = () => {
     const [speedMultiplier, setSpeedMultiplier] = useState(10);
     const [maxAnts, setMaxAnts] = useState(5);
     const [foodAmount, setFoodAmount] = useState(15);
+    const [scoutStraightToFood, setScoutStraightToFood] = useState(true);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [canvasDisplaySize, setCanvasDisplaySize] = useState(() => getCanvasDisplaySize(false));
     const speedMultiplierRef = useRef(10);
     const maxAntsRef = useRef(5);
     const foodAmountRef = useRef(15);
+    const scoutStraightToFoodRef = useRef(true);
 
     useEffect(() => {
         speedMultiplierRef.current = speedMultiplier;
@@ -43,6 +45,13 @@ export const Ants: React.FC = () => {
             simulationRef.current.setFoodAmount(foodAmount);
         }
     }, [foodAmount]);
+
+    useEffect(() => {
+        scoutStraightToFoodRef.current = scoutStraightToFood;
+        if (simulationRef.current) {
+            simulationRef.current.setScoutStraightToFood(scoutStraightToFood);
+        }
+    }, [scoutStraightToFood]);
 
     useEffect(() => {
         const updateCanvasDisplaySize = () => {
@@ -72,6 +81,7 @@ export const Ants: React.FC = () => {
         ctx.scale(ratio, ratio);
 
         const simulation = new AntFarmSimulation(FARM_SIZE.width, FARM_SIZE.height, maxAntsRef.current, foodAmountRef.current);
+        simulation.setScoutStraightToFood(scoutStraightToFoodRef.current);
         simulationRef.current = simulation;
 
         let animationId = 0;
@@ -129,9 +139,11 @@ export const Ants: React.FC = () => {
                     speedMultiplier={speedMultiplier}
                     maxAnts={maxAnts}
                     foodAmount={foodAmount}
+                    scoutStraightToFood={scoutStraightToFood}
                     onSpeedChange={setSpeedMultiplier}
                     onMaxAntsChange={setMaxAnts}
                     onFoodAmountChange={setFoodAmount}
+                    onScoutStraightToFoodChange={setScoutStraightToFood}
                     isOpen={settingsOpen}
                     onToggle={() => setSettingsOpen((open) => !open)}
                 />
