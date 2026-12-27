@@ -67,62 +67,6 @@ export const moveAntTowardWithWander = (
     ant.y += Math.sin(ant.heading) * distance;
 };
 
-export const moveAntAlongTunnel = (ant, tunnel, distance, direction) => {
-    if (tunnel.length === 0 || distance <= 0) return false;
-
-    if (tunnel.length === 1) {
-        const waypoint = tunnel[0];
-        const distanceToWaypoint = Math.hypot(waypoint.x - ant.x, waypoint.y - ant.y);
-        if (distanceToWaypoint <= distance) {
-            ant.x = waypoint.x;
-            ant.y = waypoint.y;
-            ant.routeIndex = direction > 0 ? 1 : -1;
-            return true;
-        }
-
-        ant.x += ((waypoint.x - ant.x) / distanceToWaypoint) * distance;
-        ant.y += ((waypoint.y - ant.y) / distanceToWaypoint) * distance;
-        ant.routeIndex = 0;
-        return false;
-    }
-
-    let routeIndex = ant.routeIndex ?? (direction > 0 ? 1 : tunnel.length - 2);
-    if (!Number.isInteger(routeIndex) || routeIndex < 0 || routeIndex >= tunnel.length) {
-        const reachedEnd = direction > 0 ? routeIndex >= tunnel.length : routeIndex < 0;
-        if (reachedEnd) {
-            const destination = tunnel[direction > 0 ? tunnel.length - 1 : 0];
-            ant.x = destination.x;
-            ant.y = destination.y;
-            ant.routeIndex = direction > 0 ? tunnel.length : -1;
-            return true;
-        }
-        routeIndex = direction > 0 ? 1 : tunnel.length - 2;
-    }
-
-    let remainingDistance = distance;
-
-    while (remainingDistance > 0 && routeIndex >= 0 && routeIndex < tunnel.length) {
-        const waypoint = tunnel[routeIndex];
-        const deltaX = waypoint.x - ant.x;
-        const deltaY = waypoint.y - ant.y;
-        const distanceToWaypoint = Math.hypot(deltaX, deltaY);
-
-        if (distanceToWaypoint <= remainingDistance) {
-            ant.x = waypoint.x;
-            ant.y = waypoint.y;
-            remainingDistance -= distanceToWaypoint;
-            routeIndex += direction;
-        } else {
-            ant.x += (deltaX / distanceToWaypoint) * remainingDistance;
-            ant.y += (deltaY / distanceToWaypoint) * remainingDistance;
-            remainingDistance = 0;
-        }
-    }
-
-    ant.routeIndex = routeIndex;
-    return direction > 0 ? routeIndex >= tunnel.length : routeIndex < 0;
-};
-
 export const moveAntSearching = (ant, width, height, distance) => {
     advanceGait(ant, distance);
     ant.heading ??= Math.random() * Math.PI * 2;
